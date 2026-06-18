@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ─── Sidebar ───────────────────────────────────────────────────────────── -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;vertical-align:-3px;margin-right:6px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Portfolio
+      <span>Market Tracker</span>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Overview</div>
+      <div class="nav-item active" data-view="dashboard" onclick="app.showView('dashboard', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" data-view="transactions" onclick="app.showView('transactions', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Transactions
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Accounts</div>
+      <div id="account-nav-list"></div>
+      <button class="add-account-btn" onclick="app.openAddAccountModal()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Account
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Settings</div>
+      <div class="nav-item" data-view="settings" onclick="app.showView('settings', this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Connections
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── Main ──────────────────────────────────────────────────────────────── -->
+  <div id="main">
+    <header id="header">
+      <div class="header-left">
+        <div>
+          <div class="header-title" id="view-title">Portfolio Dashboard</div>
+          <div class="header-subtitle" id="view-subtitle">All accounts · Live prices via Yahoo Finance</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="market-status">
+          <div class="market-dot" id="market-dot"></div>
+          <span id="market-status-text">Checking…</span>
+        </div>
+        <button class="refresh-btn" onclick="app.refresh()" id="refresh-btn">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="app.openAddPositionModal()">+ Position</button>
+      </div>
+    </header>
+
+    <div id="content">
+      <!-- Dashboard view -->
+      <div id="view-dashboard"></div>
+      <!-- Transactions view -->
+      <div id="view-transactions" style="display:none"></div>
+      <!-- Settings view -->
+      <div id="view-settings" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Modals ─────────────────────────────────────────────────────────────── -->
+
+<!-- Add Account Modal -->
+<div class="modal-overlay" id="modal-add-account">
+  <div class="modal">
+    <div class="modal-title">
+      Add Account
+      <span class="modal-close" onclick="app.closeModal('modal-add-account')">×</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Account Name</label>
+      <input class="form-input" id="new-account-name" placeholder="e.g. Robinhood Main, Fidelity 401k" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Broker</label>
+      <select class="form-select" id="new-account-broker">
+        <option value="robinhood">Robinhood</option>
+        <option value="etrade">E*TRADE</option>
+        <option value="fidelity_csv">Fidelity (CSV Import)</option>
+        <option value="manual">Manual</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="app.closeModal('modal-add-account')">Cancel</button>
+      <button class="btn btn-primary" onclick="app.createAccount()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Position Modal -->
+<div class="modal-overlay" id="modal-add-position">
+  <div class="modal">
+    <div class="modal-title">
+      Add Position
+      <span class="modal-close" onclick="app.closeModal('modal-add-position')">×</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Account</label>
+      <select class="form-select" id="pos-account-id"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Symbol</label>
+        <input class="form-input" id="pos-symbol" placeholder="AAPL" style="text-transform:uppercase" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Asset Type</label>
+        <select class="form-select" id="pos-type">
+          <option value="stock">Stock</option>
+          <option value="etf">ETF</option>
+          <option value="option">Option</option>
+          <option value="crypto">Crypto</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Shares</label>
+        <input class="form-input" id="pos-shares" type="number" step="0.0001" placeholder="100" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Avg Cost / Share ($)</label>
+        <input class="form-input" id="pos-avg-cost" type="number" step="0.0001" placeholder="150.00" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="app.closeModal('modal-add-position')">Cancel</button>
+      <button class="btn btn-primary" onclick="app.addPosition()">Add Position</button>
+    </div>
+  </div>
+</div>
+
+<!-- Robinhood Sync Modal -->
+<div class="modal-overlay" id="modal-rh-sync">
+  <div class="modal">
+    <div class="modal-title">
+      Sync Robinhood
+      <span class="modal-close" onclick="app.closeModal('modal-rh-sync')">×</span>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+      Your credentials are sent directly to Robinhood and are never stored in plaintext.
+      MFA code is required if 2FA is enabled on your account.
+    </p>
+    <input type="hidden" id="rh-account-id" />
+    <div class="form-group">
+      <label class="form-label">Email / Username</label>
+      <input class="form-input" id="rh-username" type="email" placeholder="you@example.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="rh-password" type="password" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">MFA Code (if enabled)</label>
+      <input class="form-input" id="rh-mfa" placeholder="123456" maxlength="6" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="app.closeModal('modal-rh-sync')">Cancel</button>
+      <button class="btn btn-primary" onclick="app.syncRobinhood()">Sync Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- E*TRADE Auth Modal -->
+<div class="modal-overlay" id="modal-etrade-auth">
+  <div class="modal">
+    <div class="modal-title">
+      Connect E*TRADE
+      <span class="modal-close" onclick="app.closeModal('modal-etrade-auth')">×</span>
+    </div>
+    <input type="hidden" id="et-account-id" />
+    <div id="et-step-1">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+        Enter your E*TRADE Developer API credentials from
+        <a href="https://developer.etrade.com" target="_blank" style="color:var(--accent)">developer.etrade.com</a>
+      </p>
+      <div class="form-group">
+        <label class="form-label">Consumer Key</label>
+        <input class="form-input" id="et-consumer-key" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Consumer Secret</label>
+        <input class="form-input" id="et-consumer-secret" type="password" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="app.closeModal('modal-etrade-auth')">Cancel</button>
+        <button class="btn btn-primary" onclick="app.etradeStep1()">Get Authorization URL</button>
+      </div>
+    </div>
+    <div id="et-step-2" style="display:none">
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+        Click the link below to authorize in E*TRADE, then paste the verifier code here.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Authorization URL</label>
+        <a id="et-auth-url" href="#" target="_blank" style="color:var(--accent);font-size:12px;word-break:break-all">Open E*TRADE Authorization</a>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Verifier Code</label>
+        <input class="form-input" id="et-verifier" placeholder="Paste the code from E*TRADE" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="app.closeModal('modal-etrade-auth')">Cancel</button>
+        <button class="btn btn-primary" onclick="app.etradeStep2()">Connect</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fidelity CSV Import Modal -->
+<div class="modal-overlay" id="modal-fidelity-import">
+  <div class="modal">
+    <div class="modal-title">
+      Import Fidelity CSV
+      <span class="modal-close" onclick="app.closeModal('modal-fidelity-import')">×</span>
+    </div>
+    <input type="hidden" id="fid-account-id" />
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
+      In Fidelity: go to <strong>Accounts &amp; Trade → Portfolio</strong>, click the download icon,
+      and export as CSV. Then upload both files below.
+    </p>
+    <div class="tabs">
+      <div class="tab active" onclick="app.switchFidTab('positions', this)">Positions</div>
+      <div class="tab" onclick="app.switchFidTab('transactions', this)">Transactions</div>
+    </div>
+    <div id="fid-positions-tab">
+      <label class="drop-zone" id="fid-positions-drop" for="fid-positions-file">
+        <input type="file" id="fid-positions-file" accept=".csv" onchange="app.handleFileSelect('positions', this)" />
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div id="fid-positions-name" style="font-size:13px">Drop positions CSV here or click to browse</div>
+        <div style="font-size:11px;margin-top:4px;color:var(--text-muted)">Exported from Fidelity Portfolio view</div>
+      </label>
+    </div>
+    <div id="fid-transactions-tab" style="display:none">
+      <label class="drop-zone" id="fid-transactions-drop" for="fid-transactions-file">
+        <input type="file" id="fid-transactions-file" accept=".csv" onchange="app.handleFileSelect('transactions', this)" />
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div id="fid-transactions-name" style="font-size:13px">Drop transactions CSV here or click to browse</div>
+        <div style="font-size:11px;margin-top:4px;color:var(--text-muted)">Exported from Fidelity History view</div>
+      </label>
+    </div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn btn-secondary" onclick="app.closeModal('modal-fidelity-import')">Cancel</button>
+      <button class="btn btn-primary" onclick="app.importFidelity()">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
